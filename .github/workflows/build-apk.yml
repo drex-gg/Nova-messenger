@@ -1,0 +1,46 @@
+name: Build APK
+on:
+  workflow_dispatch:
+  push:
+    paths: ["index.html"]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Hazirlik
+        run: |
+          npm init -y
+          npm i @capacitor/core@6.2.0 @capacitor/cli@6.2.0 @capacitor/android@6.2.0 firebase@10.14.1 esbuild@0.24.0
+          python3 - <<'PY'
+          import re,os
+          s=open("index.html",encoding="utf-8").read()
+          m=re.search(r'<script type="module">(.*?)</script>',s,re.S)
+          js=m.group(1)
+          for n in ("app","auth","firestore"):
+              js=js.replace("https://www.gstatic.com/firebasejs/10.14.1/firebase-%s.js"%n,"firebase/"+n)
+          os.makedirs("src",exist_ok=True)
+          os.makedirs("www",exist_ok=True)
+          open("src/app.js","w",encoding="utf-8").write(js)
+          open("www/index.html","w",encoding="utf-8").write(s.replace(m.group(0),'<script src="app.js"></script>'))
+          PY
+          npx esbuild src/app.js --bundle --minify --outfile=www/app.js
+          npx cap init "Nova Messenger" com.nova.messenger --web-dir=www
+          npx cap add android
+          npx cap sync android
+      - name: APK
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nova-messenger-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
