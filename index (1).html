@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Nova Messenger</title>
+<style>
+:root{--bg:#f4f5fb;--card:#fff;--ink:#14162a;--muted:#6b6f8a;--accent:#5b4bff;--line:#e3e5f2;--theirs:#fff}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1020;--card:#1a1c33;--ink:#f0f1ff;--muted:#9b9fc4;--accent:#8a7dff;--line:#2a2d4d;--theirs:#1a1c33}}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif;max-width:520px;margin:0 auto}
+.screen{display:none;height:100%;flex-direction:column;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+.screen.on{display:flex}
+#login{align-items:center;justify-content:center;text-align:center;padding:24px;gap:10px}
+#login h1{font-size:34px;margin:0;letter-spacing:-.02em}
+#login p{color:var(--muted);margin:0 0 18px}
+.btn{border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;padding:11px 16px;font:inherit;font-weight:600}
+.btn.main{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.sm{padding:7px 12px;font-size:13px}
+header{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line);background:var(--card)}
+header b{font-size:18px}
+#view{flex:1;overflow-y:auto;display:flex;flex-direction:column}
+.pad{padding:14px 16px}
+.row{display:flex;gap:10px;padding:14px 16px}.row .btn{flex:1}
+.item{display:block;width:calc(100% - 32px);margin:0 16px 8px;text-align:left;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;padding:14px;font:inherit;font-weight:600}
+.mut{color:var(--muted);padding:0 16px}
+#msgs{flex:1;overflow-y:auto;padding:14px 12px;display:flex;flex-direction:column;gap:8px}
+.m{max-width:80%;padding:8px 12px;border-radius:16px;background:var(--theirs);border:1px solid var(--line);align-self:flex-start;word-break:break-word}
+.m.me{align-self:flex-end;background:var(--accent);color:#fff;border-color:var(--accent)}
+.m small{display:block;color:var(--muted);font-size:12px;margin-bottom:2px}.m.me small{display:none}
+form.bar{display:flex;gap:8px;padding:10px 12px;border-top:1px solid var(--line);background:var(--card)}
+form.bar input,.pad input,.pad textarea{flex:1;width:100%;border:1.5px solid var(--line);border-radius:14px;padding:11px 14px;background:var(--bg);color:var(--ink);font:inherit;margin-bottom:10px}
+form.bar input{margin:0}
+.banner{height:150px;background:linear-gradient(120deg,#5b4bff,#ff4fa3 60%,#ffb347) center/cover;position:relative;flex:none}
+.banner .btn{position:absolute;right:10px;bottom:10px;background:rgba(0,0,0,.55);color:#fff;border:0}
+.banner video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.banner .btn{z-index:1}
+.av{width:88px;height:88px;border-radius:50%;border:4px solid var(--bg);background:var(--card) center/cover;margin:-44px 16px 8px;display:grid;place-items:center;font-size:32px;font-weight:700;color:var(--accent);padding:0;flex:none;position:relative;z-index:2}
+nav{display:flex;border-top:1px solid var(--line);background:var(--card)}
+nav button{flex:1;background:none;border:0;padding:14px;color:var(--muted);font:inherit;font-weight:700}
+nav button[aria-selected="true"]{color:var(--accent)}
+#err{color:#e5484d;font-size:13px;min-height:18px}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+</style>
+</head>
+<body>
+<section class="screen on" id="login">
+  <h1>Nova Messenger</h1>
+  <p>Arkadaşlarınla sunucu kur, konuş.</p>
+  <button class="btn main" id="gbtn" type="button">Google ile giriş yap</button>
+  <div id="err" role="alert"></div>
+</section>
+<section class="screen" id="app">
+  <header><button class="btn sm" id="back" hidden>←</button><b id="title">Sohbetler</b></header>
+  <div id="view"></div>
+  <form class="bar" id="bar" hidden>
+    <input id="txt" maxlength="500" placeholder="Mesaj yaz…" autocomplete="off" aria-label="Mesaj">
+    <button class="btn main" type="submit">Gönder</button>
+  </form>
+  <nav><button data-t="chats" aria-selected="true">Sohbet</button><button data-t="people" aria-selected="false">Kişiler</button><button data-t="me" aria-selected="false">Profil</button></nav>
+</section>
+
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import {getAuth,GoogleAuthProvider,signInWithPopup,onAuthStateChanged,signOut} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import {getFirestore,doc,getDoc,setDoc,updateDoc,arrayUnion,collection,addDoc,getDocs,query,where,orderBy,limit,onSnapshot,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
+const app=initializeApp({apiKey:"AIzaSyAvRPmkOOuIfuP2zYypXS1B0_LnArLS7P0",authDomain:"nova-messenger-ebca0.firebaseapp.com",projectId:"nova-messenger-ebca0",storageBucket:"nova-messenger-ebca0.firebasestorage.app",messagingSenderId:"71160174606",appId:"1:71160174606:web:58b0765a1a0f1ced3d045f"});
+const auth=getAuth(app), db=getFirestore(app);
+const $=id=>document.getElementById(id);
+const h=(t,p={},...k)=>{const e=document.createElement(t);Object.assign(e,p);e.append(...k);return e};
+const set=(...n)=>$("view").replaceChildren(...n);
+let me=null,srv=null,ch=null,un=null,mp=null,up=false;
+const sub=f=>{if(un)un();un=f};
+const show=id=>document.querySelectorAll(".screen").forEach(s=>s.classList.toggle("on",s.id===id));
+const head=(t,back)=>{$("title").textContent=t;$("back").hidden=!back;$("bar").hidden=!ch};
+const userRef=()=>doc(db,"users",me.uid);
+
+$("gbtn").onclick=async()=>{$("err").textContent="";try{await signInWithPopup(auth,new GoogleAuthProvider())}catch(e){$("err").textContent="Giriş olmadı ("+(e.code||"hata")+"). VPN'i açıp kapatıp tekrar dene."}};
+
+onAuthStateChanged(auth,async u=>{
+  sub(null);
+  if(!u){me=null;show("login");return}
+  let s;
+  try{s=await getDoc(doc(db,"users",u.uid))}catch(e){$("err").textContent="Veritabanına ulaşılamadı.";show("login");return}
+  if(!s.exists()){await setDoc(doc(db,"users",u.uid),{name:u.displayName||"Kullanıcı",bio:"",avatar:"",banner:"",createdAt:serverTimestamp()});s=await getDoc(doc(db,"users",u.uid))}
+  me={uid:u.uid,...s.data()};
+  show("app");go("chats");
+});
+
+function go(t){
+  document.querySelectorAll("nav button").forEach(b=>b.setAttribute("aria-selected",b.dataset.t===t));
+  up=false;t==="me"?viewMe():t==="people"?viewPeople():viewChats();
+}
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>go(b.dataset.t));
+$("back").onclick=()=>up?go("people"):ch&&ch.dm?go("people"):ch?openServer(srv):viewChats();
+
+function viewChats(){
+  srv=ch=null;head("Sohbetler",false);
+  const list=h("div");
+  set(h("div",{className:"row"},h("button",{className:"btn main",onclick:mk},"Sunucu oluştur"),h("button",{className:"btn",onclick:join},"Koda katıl")),list);
+  sub(onSnapshot(query(collection(db,"servers"),where("members","array-contains",me.uid)),s=>{
+    list.replaceChildren(...(s.empty?[h("p",{className:"mut"},"Henüz sunucun yok. Bir sunucu oluştur veya arkadaşının davet kodunu gir.")]:s.docs.map(d=>h("button",{className:"item",onclick:()=>openServer({id:d.id,...d.data()})},d.data().name))));
+  }));
+}
+async function mk(){
+  const n=(prompt("Sunucu adı:")||"").trim(); if(!n) return;
+  const code=Math.random().toString(36).slice(2,8).toUpperCase();
+  const r=await addDoc(collection(db,"servers"),{name:n,owner:me.uid,code,members:[me.uid],createdAt:serverTimestamp()});
+  await addDoc(collection(db,"servers",r.id,"channels"),{name:"genel",createdAt:serverTimestamp()});
+}
+async function join(){
+  const c=(prompt("Davet kodu:")||"").trim().toUpperCase(); if(!c) return;
+  const s=await getDocs(query(collection(db,"servers"),where("code","==",c),limit(1)));
+  if(s.empty){alert("Bu kodla sunucu bulunamadı.");return}
+  await updateDoc(s.docs[0].ref,{members:arrayUnion(me.uid)});
+}
+function openServer(s){
+  srv=s;ch=null;head(s.name,true);
+  const list=h("div");
+  set(h("p",{className:"mut"},"Davet kodu: ",h("b",{},s.code)," (arkadaşlarına ver)"),
+      h("div",{className:"row"},h("button",{className:"btn",onclick:async()=>{const n=(prompt("Kanal adı:")||"").trim();if(n)await addDoc(collection(db,"servers",s.id,"channels"),{name:n,createdAt:serverTimestamp()})}},"+ Kanal ekle")),list);
+  sub(onSnapshot(query(collection(db,"servers",s.id,"channels"),orderBy("createdAt")),sn=>list.replaceChildren(...sn.docs.map(d=>h("button",{className:"item",onclick:()=>openCh({id:d.id,...d.data()})},"# "+d.data().name)))));
+}
+function openCh(c,p){
+  ch=c;mp=p||["servers",srv.id,"channels",c.id,"messages"];head(c.dm?c.name:"# "+c.name,true);
+  const box=h("div",{id:"msgs"});set(box);
+  sub(onSnapshot(query(collection(db,...mp),orderBy("createdAt","desc"),limit(100)),s=>{
+    box.replaceChildren(...s.docs.reverse().map(d=>{const m=d.data();return h("div",{className:"m"+(m.uid===me.uid?" me":"")},h("small",{},m.name||"Kullanıcı"),m.text)}));
+    box.scrollTop=box.scrollHeight;
+  }));
+}
+$("bar").onsubmit=async e=>{
+  e.preventDefault();
+  const text=$("txt").value.trim(); if(!text||!ch) return;
+  $("txt").value="";
+  await addDoc(collection(db,...mp),{text,uid:me.uid,name:me.name,createdAt:serverTimestamp()});
+};
+
+function shrink(f,w,hh,q){return new Promise(r=>{const i=new Image();i.onload=()=>{const c=h("canvas",{width:w,height:hh}),x=c.getContext("2d"),s=Math.max(w/i.width,hh/i.height),dw=i.width*s,dh=i.height*s;x.drawImage(i,(w-dw)/2,(hh-dh)/2,dw,dh);r(c.toDataURL("image/jpeg",q))};i.src=URL.createObjectURL(f)})}
+function pick(kind){
+  const f=h("input",{type:"file",accept:kind==="banner"?"image/*,video/*":"image/*"});
+  f.onchange=async()=>{
+    if(!f.files[0]) return;
+    const F=f.files[0];if(F.type.startsWith("video/")){if(F.size>650000){alert("Video çok büyük. En fazla 650 KB, yaklaşık 3-5 saniyelik küçük bir klip seç.");return}me[kind]=await new Promise(r=>{const x=new FileReader();x.onload=()=>r(x.result);x.readAsDataURL(F)})}else me[kind]=kind==="avatar"?await shrink(F,256,256,.8):await shrink(F,800,300,.7);
+    await setDoc(userRef(),{[kind]:me[kind]},{merge:true});viewMe();
+  };
+  f.click();
+}
+function viewMe(){
+  srv=ch=null;head("Profilim",false);sub(null);
+  const bn=banner(me,h("button",{className:"btn sm",onclick:()=>pick("banner")},"Banner değiştir"));
+  const av=h("button",{className:"av",style:me.avatar?`background-image:url(${me.avatar})`:"",onclick:()=>pick("avatar"),"aria-label":"Profil fotoğrafını değiştir"},me.avatar?"":(me.name[0]||"K").toUpperCase());
+  const n=h("input",{value:me.name,maxLength:30,placeholder:"İsim"}),b=h("textarea",{value:me.bio||"",maxLength:120,rows:3,placeholder:"Biyografi"});
+  const save=h("button",{className:"btn main",onclick:async()=>{if(!n.value.trim())return;me.name=n.value.trim();me.bio=b.value.trim();await setDoc(userRef(),{name:me.name,bio:me.bio},{merge:true});save.textContent="Kaydedildi ✓"}},"Kaydet");
+  set(bn,av,h("div",{className:"pad"},n,b,h("div",{className:"row",style:"padding:0"},save,h("button",{className:"btn",onclick:()=>signOut(auth)},"Çıkış yap"))));
+}
+
+function banner(u,btn){const b=h("div",{className:"banner"});if(u.banner&&u.banner.startsWith("data:video")){const v=h("video",{muted:true,loop:true,playsInline:true,src:u.banner});b.append(v);v.play().catch(()=>{})}else if(u.banner)b.style.backgroundImage=`url(${u.banner})`;if(btn)b.append(btn);return b}
+const avatar=(u,fn)=>h("button",{className:"av",style:u.avatar?`background-image:url(${u.avatar})`:"",onclick:fn,"aria-label":"Profil fotoğrafı"},u.avatar?"":((u.name||"K")[0]).toUpperCase());
+async function viewPeople(){
+  srv=ch=null;head("Kişiler",false);sub(null);
+  const list=h("div");set(h("p",{className:"mut"},"Nova'daki kişiler:"),list);
+  const s=await getDocs(query(collection(db,"users"),limit(100)));
+  const rows=s.docs.filter(d=>d.id!==me.uid).map(d=>h("button",{className:"item",onclick:()=>viewUser({uid:d.id,...d.data()})},d.data().name||"Kullanıcı"));
+  list.replaceChildren(...(rows.length?rows:[h("p",{className:"mut"},"Henüz başka kullanıcı yok. Arkadaşını davet et.")]));
+}
+async function viewUser(u){
+  srv=ch=null;up=true;head(u.name,true);sub(null);
+  const f=await getDocs(query(collection(db,"users"),where("following","array-contains",u.uid)));
+  let fol=(me.following||[]).includes(u.uid),cnt=f.size;
+  const fb=h("button",{className:"btn main"}),stat=h("p",{className:"mut",style:"padding:0"});
+  const draw=()=>{fb.textContent=fol?"Takiptesin":"Takip et";stat.textContent=cnt+" takipçi · "+(u.following||[]).length+" takip"};
+  fb.onclick=async()=>{fol=!fol;cnt+=fol?1:-1;me.following=fol?[...(me.following||[]),u.uid]:(me.following||[]).filter(x=>x!==u.uid);await setDoc(userRef(),{following:me.following},{merge:true});draw()};
+  draw();
+  set(banner(u),avatar(u),h("div",{className:"pad"},h("h2",{style:"margin:0 0 4px"},u.name),h("p",{className:"mut",style:"padding:0"},u.bio||""),stat,h("div",{className:"row",style:"padding:0"},fb,h("button",{className:"btn",onclick:()=>dm(u)},"Mesaj gönder"))));
+}
+function dm(u){const id=[me.uid,u.uid].sort().join("_");up=false;srv=null;openCh({id,name:u.name,dm:true},["dms",id,"messages"])}
+</script>
+</body>
+</html>
