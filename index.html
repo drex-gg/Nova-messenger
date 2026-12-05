@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Nova Messenger</title>
 <style>
-:root{--bg:#f4f5fb;--card:#fff;--ink:#14162a;--muted:#6b6f8a;--accent:#5b4bff;--line:#e3e5f2;--mine:#5b4bff;--theirs:#fff}
-@media (prefers-color-scheme:dark){:root{--bg:#0f1020;--card:#1a1c33;--ink:#f0f1ff;--muted:#9b9fc4;--accent:#8a7dff;--line:#2a2d4d;--mine:#5b4bff;--theirs:#1a1c33}}
+:root{--bg:#f4f5fb;--card:#fff;--ink:#14162a;--muted:#6b6f8a;--accent:#5b4bff;--line:#e3e5f2;--theirs:#fff}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1020;--card:#1a1c33;--ink:#f0f1ff;--muted:#9b9fc4;--accent:#8a7dff;--line:#2a2d4d;--theirs:#1a1c33}}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%}
 body{background:var(--bg);color:var(--ink);font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif;max-width:520px;margin:0 auto}
@@ -15,22 +15,29 @@ body{background:var(--bg);color:var(--ink);font-family:"Trebuchet MS","Segoe UI"
 #login{align-items:center;justify-content:center;text-align:center;padding:24px;gap:10px}
 #login h1{font-size:34px;margin:0;letter-spacing:-.02em}
 #login p{color:var(--muted);margin:0 0 18px}
-.btn{border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;padding:12px 18px;font:inherit;font-weight:600}
+.btn{border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;padding:11px 16px;font:inherit;font-weight:600}
 .btn.main{background:var(--accent);border-color:var(--accent);color:#fff}
-header{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid var(--line);background:var(--card)}
+.btn.sm{padding:7px 12px;font-size:13px}
+header{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line);background:var(--card)}
 header b{font-size:18px}
+#view{flex:1;overflow-y:auto;display:flex;flex-direction:column}
+.pad{padding:14px 16px}
+.row{display:flex;gap:10px;padding:14px 16px}.row .btn{flex:1}
+.item{display:block;width:calc(100% - 32px);margin:0 16px 8px;text-align:left;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;padding:14px;font:inherit;font-weight:600}
+.mut{color:var(--muted);padding:0 16px}
 #msgs{flex:1;overflow-y:auto;padding:14px 12px;display:flex;flex-direction:column;gap:8px}
 .m{max-width:80%;padding:8px 12px;border-radius:16px;background:var(--theirs);border:1px solid var(--line);align-self:flex-start;word-break:break-word}
-.m.me{align-self:flex-end;background:var(--mine);color:#fff;border-color:var(--mine)}
-.m small{display:block;color:var(--muted);font-size:12px;margin-bottom:2px}
-.m.me small{display:none}
+.m.me{align-self:flex-end;background:var(--accent);color:#fff;border-color:var(--accent)}
+.m small{display:block;color:var(--muted);font-size:12px;margin-bottom:2px}.m.me small{display:none}
 form.bar{display:flex;gap:8px;padding:10px 12px;border-top:1px solid var(--line);background:var(--card)}
-form.bar input{flex:1;border:1.5px solid var(--line);border-radius:20px;padding:11px 14px;background:var(--bg);color:var(--ink);font:inherit}
-dialog{border:0;border-radius:20px 20px 0 0;padding:20px 16px 28px;width:100%;max-width:520px;margin:auto auto 0;background:var(--card);color:var(--ink)}
-dialog::backdrop{background:rgba(0,0,0,.5)}
-label{display:block;font-size:13px;color:var(--muted);margin:14px 0 6px}
-dialog input,dialog textarea{width:100%;border:1.5px solid var(--line);border-radius:12px;padding:11px;background:var(--bg);color:var(--ink);font:inherit}
-.row{display:flex;gap:10px;margin-top:16px}.row .btn{flex:1}
+form.bar input,.pad input,.pad textarea{flex:1;width:100%;border:1.5px solid var(--line);border-radius:14px;padding:11px 14px;background:var(--bg);color:var(--ink);font:inherit;margin-bottom:10px}
+form.bar input{margin:0}
+.banner{height:150px;background:linear-gradient(120deg,#5b4bff,#ff4fa3 60%,#ffb347) center/cover;position:relative;flex:none}
+.banner .btn{position:absolute;right:10px;bottom:10px;background:rgba(0,0,0,.55);color:#fff;border:0}
+.av{width:88px;height:88px;border-radius:50%;border:4px solid var(--bg);background:var(--card) center/cover;margin:-44px 16px 8px;display:grid;place-items:center;font-size:32px;font-weight:700;color:var(--accent);padding:0;flex:none}
+nav{display:flex;border-top:1px solid var(--line);background:var(--card)}
+nav button{flex:1;background:none;border:0;padding:14px;color:var(--muted);font:inherit;font-weight:700}
+nav button[aria-selected="true"]{color:var(--accent)}
 #err{color:#e5484d;font-size:13px;min-height:18px}
 button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 </style>
@@ -38,99 +45,115 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 <body>
 <section class="screen on" id="login">
   <h1>Nova Messenger</h1>
-  <p>Herkesle konuş, gizli kalsın.</p>
+  <p>Arkadaşlarınla sunucu kur, konuş.</p>
   <button class="btn main" id="gbtn" type="button">Google ile giriş yap</button>
   <div id="err" role="alert"></div>
 </section>
-
-<section class="screen" id="chat">
-  <header><b>Genel sohbet</b><button class="btn" id="profBtn" type="button">Profilim</button></header>
-  <div id="msgs" aria-live="polite"></div>
-  <form class="bar" id="form">
+<section class="screen" id="app">
+  <header><button class="btn sm" id="back" hidden>←</button><b id="title">Sohbetler</b></header>
+  <div id="view"></div>
+  <form class="bar" id="bar" hidden>
     <input id="txt" maxlength="500" placeholder="Mesaj yaz…" autocomplete="off" aria-label="Mesaj">
     <button class="btn main" type="submit">Gönder</button>
   </form>
+  <nav><button data-t="chats" aria-selected="true">Sohbet</button><button data-t="me" aria-selected="false">Profil</button></nav>
 </section>
-
-<dialog id="dlg">
-  <h2 style="margin:0;font-size:20px">Profilim</h2>
-  <label for="iName">İsim</label><input id="iName" maxlength="30">
-  <label for="iBio">Biyografi</label><textarea id="iBio" maxlength="120" rows="3"></textarea>
-  <div class="row">
-    <button class="btn" id="out" type="button">Çıkış yap</button>
-    <button class="btn" id="cancel" type="button">Kapat</button>
-    <button class="btn main" id="save" type="button">Kaydet</button>
-  </div>
-</dialog>
 
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import {getAuth,GoogleAuthProvider,signInWithPopup,onAuthStateChanged,signOut} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import {getFirestore,doc,getDoc,setDoc,collection,addDoc,query,orderBy,limit,onSnapshot,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import {getFirestore,doc,getDoc,setDoc,updateDoc,arrayUnion,collection,addDoc,getDocs,query,where,orderBy,limit,onSnapshot,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
-const app=initializeApp({
-  apiKey:"AIzaSyAvRPmkOOuIfuP2zYypXS1B0_LnArLS7P0",
-  authDomain:"nova-messenger-ebca0.firebaseapp.com",
-  projectId:"nova-messenger-ebca0",
-  storageBucket:"nova-messenger-ebca0.firebasestorage.app",
-  messagingSenderId:"71160174606",
-  appId:"1:71160174606:web:58b0765a1a0f1ced3d045f"
-});
+const app=initializeApp({apiKey:"AIzaSyAvRPmkOOuIfuP2zYypXS1B0_LnArLS7P0",authDomain:"nova-messenger-ebca0.firebaseapp.com",projectId:"nova-messenger-ebca0",storageBucket:"nova-messenger-ebca0.firebasestorage.app",messagingSenderId:"71160174606",appId:"1:71160174606:web:58b0765a1a0f1ced3d045f"});
 const auth=getAuth(app), db=getFirestore(app);
 const $=id=>document.getElementById(id);
-let me=null, unsub=null;
+const h=(t,p={},...k)=>{const e=document.createElement(t);Object.assign(e,p);e.append(...k);return e};
+const set=(...n)=>$("view").replaceChildren(...n);
+let me=null,srv=null,ch=null,un=null;
+const sub=f=>{if(un)un();un=f};
+const show=id=>document.querySelectorAll(".screen").forEach(s=>s.classList.toggle("on",s.id===id));
+const head=(t,back)=>{$("title").textContent=t;$("back").hidden=!back;$("bar").hidden=!ch};
+const userRef=()=>doc(db,"users",me.uid);
 
-function show(id){document.querySelectorAll(".screen").forEach(s=>s.classList.toggle("on",s.id===id))}
-
-$("gbtn").onclick=async()=>{
-  $("err").textContent="";
-  try{await signInWithPopup(auth,new GoogleAuthProvider())}
-  catch(e){$("err").textContent="Giriş olmadı ("+(e.code||"hata")+"). VPN açıksa kapatıp veya açıp tekrar dene."}
-};
+$("gbtn").onclick=async()=>{$("err").textContent="";try{await signInWithPopup(auth,new GoogleAuthProvider())}catch(e){$("err").textContent="Giriş olmadı ("+(e.code||"hata")+"). VPN'i açıp kapatıp tekrar dene."}};
 
 onAuthStateChanged(auth,async u=>{
-  if(unsub){unsub();unsub=null}
+  sub(null);
   if(!u){me=null;show("login");return}
-  const ref=doc(db,"users",u.uid);
-  let snap;
-  try{snap=await getDoc(ref)}catch(e){$("err").textContent="Veritabanına ulaşılamadı.";show("login");return}
-  if(!snap.exists()){
-    await setDoc(ref,{name:u.displayName||"Kullanıcı",bio:"",createdAt:serverTimestamp()});
-    snap=await getDoc(ref);
-  }
-  me={uid:u.uid,...snap.data()};
-  show("chat");
-  const q=query(collection(db,"messages"),orderBy("createdAt","desc"),limit(100));
-  unsub=onSnapshot(q,s=>{
-    const box=$("msgs"); box.replaceChildren();
-    s.docs.slice().reverse().forEach(d=>{
-      const m=d.data(), el=document.createElement("div");
-      el.className="m"+(m.uid===me.uid?" me":"");
-      const n=document.createElement("small"); n.textContent=m.name||"Kullanıcı";
-      const t=document.createElement("span"); t.textContent=m.text;
-      el.append(n,t); box.append(el);
-    });
-    box.scrollTop=box.scrollHeight;
-  });
+  let s;
+  try{s=await getDoc(doc(db,"users",u.uid))}catch(e){$("err").textContent="Veritabanına ulaşılamadı.";show("login");return}
+  if(!s.exists()){await setDoc(doc(db,"users",u.uid),{name:u.displayName||"Kullanıcı",bio:"",avatar:"",banner:"",createdAt:serverTimestamp()});s=await getDoc(doc(db,"users",u.uid))}
+  me={uid:u.uid,...s.data()};
+  show("app");go("chats");
 });
 
-$("form").onsubmit=async e=>{
+function go(t){
+  document.querySelectorAll("nav button").forEach(b=>b.setAttribute("aria-selected",b.dataset.t===t));
+  t==="me"?viewMe():viewChats();
+}
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>go(b.dataset.t));
+$("back").onclick=()=>ch?openServer(srv):viewChats();
+
+function viewChats(){
+  srv=ch=null;head("Sohbetler",false);
+  const list=h("div");
+  set(h("div",{className:"row"},h("button",{className:"btn main",onclick:mk},"Sunucu oluştur"),h("button",{className:"btn",onclick:join},"Koda katıl")),list);
+  sub(onSnapshot(query(collection(db,"servers"),where("members","array-contains",me.uid)),s=>{
+    list.replaceChildren(...(s.empty?[h("p",{className:"mut"},"Henüz sunucun yok. Bir sunucu oluştur veya arkadaşının davet kodunu gir.")]:s.docs.map(d=>h("button",{className:"item",onclick:()=>openServer({id:d.id,...d.data()})},d.data().name))));
+  }));
+}
+async function mk(){
+  const n=(prompt("Sunucu adı:")||"").trim(); if(!n) return;
+  const code=Math.random().toString(36).slice(2,8).toUpperCase();
+  const r=await addDoc(collection(db,"servers"),{name:n,owner:me.uid,code,members:[me.uid],createdAt:serverTimestamp()});
+  await addDoc(collection(db,"servers",r.id,"channels"),{name:"genel",createdAt:serverTimestamp()});
+}
+async function join(){
+  const c=(prompt("Davet kodu:")||"").trim().toUpperCase(); if(!c) return;
+  const s=await getDocs(query(collection(db,"servers"),where("code","==",c),limit(1)));
+  if(s.empty){alert("Bu kodla sunucu bulunamadı.");return}
+  await updateDoc(s.docs[0].ref,{members:arrayUnion(me.uid)});
+}
+function openServer(s){
+  srv=s;ch=null;head(s.name,true);
+  const list=h("div");
+  set(h("p",{className:"mut"},"Davet kodu: ",h("b",{},s.code)," (arkadaşlarına ver)"),
+      h("div",{className:"row"},h("button",{className:"btn",onclick:async()=>{const n=(prompt("Kanal adı:")||"").trim();if(n)await addDoc(collection(db,"servers",s.id,"channels"),{name:n,createdAt:serverTimestamp()})}},"+ Kanal ekle")),list);
+  sub(onSnapshot(query(collection(db,"servers",s.id,"channels"),orderBy("createdAt")),sn=>list.replaceChildren(...sn.docs.map(d=>h("button",{className:"item",onclick:()=>openCh({id:d.id,...d.data()})},"# "+d.data().name)))));
+}
+function openCh(c){
+  ch=c;head("# "+c.name,true);
+  const box=h("div",{id:"msgs"});set(box);
+  sub(onSnapshot(query(collection(db,"servers",srv.id,"channels",c.id,"messages"),orderBy("createdAt","desc"),limit(100)),s=>{
+    box.replaceChildren(...s.docs.reverse().map(d=>{const m=d.data();return h("div",{className:"m"+(m.uid===me.uid?" me":"")},h("small",{},m.name||"Kullanıcı"),m.text)}));
+    box.scrollTop=box.scrollHeight;
+  }));
+}
+$("bar").onsubmit=async e=>{
   e.preventDefault();
-  const text=$("txt").value.trim(); if(!text||!me) return;
+  const text=$("txt").value.trim(); if(!text||!ch) return;
   $("txt").value="";
-  await addDoc(collection(db,"messages"),{text,uid:me.uid,name:me.name,createdAt:serverTimestamp()});
+  await addDoc(collection(db,"servers",srv.id,"channels",ch.id,"messages"),{text,uid:me.uid,name:me.name,createdAt:serverTimestamp()});
 };
 
-const dlg=$("dlg");
-$("profBtn").onclick=()=>{$("iName").value=me.name;$("iBio").value=me.bio||"";dlg.showModal()};
-$("cancel").onclick=()=>dlg.close();
-$("out").onclick=()=>{dlg.close();signOut(auth)};
-$("save").onclick=async()=>{
-  const name=$("iName").value.trim(); if(!name) return;
-  me.name=name; me.bio=$("iBio").value.trim();
-  await setDoc(doc(db,"users",me.uid),{name:me.name,bio:me.bio},{merge:true});
-  dlg.close();
-};
+function shrink(f,w,hh,q){return new Promise(r=>{const i=new Image();i.onload=()=>{const c=h("canvas",{width:w,height:hh}),x=c.getContext("2d"),s=Math.max(w/i.width,hh/i.height),dw=i.width*s,dh=i.height*s;x.drawImage(i,(w-dw)/2,(hh-dh)/2,dw,dh);r(c.toDataURL("image/jpeg",q))};i.src=URL.createObjectURL(f)})}
+function pick(kind){
+  const f=h("input",{type:"file",accept:"image/*"});
+  f.onchange=async()=>{
+    if(!f.files[0]) return;
+    me[kind]=kind==="avatar"?await shrink(f.files[0],256,256,.8):await shrink(f.files[0],800,300,.7);
+    await setDoc(userRef(),{[kind]:me[kind]},{merge:true});viewMe();
+  };
+  f.click();
+}
+function viewMe(){
+  srv=ch=null;head("Profilim",false);sub(null);
+  const bn=h("div",{className:"banner",style:me.banner?`background-image:url(${me.banner})`:""},h("button",{className:"btn sm",onclick:()=>pick("banner")},"Banner değiştir"));
+  const av=h("button",{className:"av",style:me.avatar?`background-image:url(${me.avatar})`:"",onclick:()=>pick("avatar"),"aria-label":"Profil fotoğrafını değiştir"},me.avatar?"":(me.name[0]||"K").toUpperCase());
+  const n=h("input",{value:me.name,maxLength:30,placeholder:"İsim"}),b=h("textarea",{value:me.bio||"",maxLength:120,rows:3,placeholder:"Biyografi"});
+  const save=h("button",{className:"btn main",onclick:async()=>{if(!n.value.trim())return;me.name=n.value.trim();me.bio=b.value.trim();await setDoc(userRef(),{name:me.name,bio:me.bio},{merge:true});save.textContent="Kaydedildi ✓"}},"Kaydet");
+  set(bn,av,h("div",{className:"pad"},n,b,h("div",{className:"row",style:"padding:0"},save,h("button",{className:"btn",onclick:()=>signOut(auth)},"Çıkış yap"))));
+}
 </script>
 </body>
 </html>
