@@ -18,7 +18,7 @@ jobs:
       - name: Hazirlik
         run: |
           npm init -y
-          npm i @capacitor/core@6.2.0 @capacitor/cli@6.2.0 @capacitor/android@6.2.0 firebase@10.14.1 esbuild@0.24.0
+          npm i @capacitor/core@6.2.0 @capacitor/cli@6.2.0 @capacitor/android@6.2.0 @capacitor/local-notifications@6.1.0 firebase@10.14.1 esbuild@0.24.0
           python3 - <<'PY'
           import re,os
           s=open("index.html",encoding="utf-8").read()
@@ -34,6 +34,7 @@ jobs:
           npx esbuild src/app.js --bundle --minify --outfile=www/app.js
           npx cap init "Nova Messenger" com.nova.messenger --web-dir=www
           npx cap add android
+          sed -i 's#<application#<uses-permission android:name="android.permission.RECORD_AUDIO" /><uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" /><uses-permission android:name="android.permission.CAMERA" /><uses-permission android:name="android.permission.POST_NOTIFICATIONS" /><application#' android/app/src/main/AndroidManifest.xml
           npx cap sync android
       - name: APK
         run: |
